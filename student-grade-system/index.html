@@ -1,0 +1,886 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>班级成绩管理系统</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=Noto+Serif+SC:wght@400;600&family=Caveat:wght@500;700&display=swap');
+
+:root {
+  --sky:        #E8F4FD;
+  --sky2:       #D0E9F9;
+  --blue:       #3A8FD1;
+  --blue-dark:  #2573B0;
+  --blue-light: #EBF5FC;
+  --green:      #4CAF7D;
+  --green-bg:   #EBF7F1;
+  --yellow:     #F9A825;
+  --yellow-bg:  #FFF8E1;
+  --red:        #E05252;
+  --red-bg:     #FDEDED;
+  --purple:     #7C6BC9;
+  --purple-bg:  #F0EEF9;
+  --chalk:      #F5F0E8;
+  --chalk2:     #EDE8DC;
+  --board:      #2D4A3E;
+  --board2:     #243D33;
+  --ink:        #2C3E50;
+  --ink-mid:    #5D6D7E;
+  --ink-light:  #AAB7C4;
+  --paper:      #FFFEF9;
+  --paper2:     #FBF8F2;
+  --rule-line:  rgba(58,143,209,0.12);
+  --border:     #DCE8F0;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: 'Noto Sans SC', sans-serif;
+  background: var(--chalk);
+  color: var(--ink);
+  min-height: 100vh;
+  font-size: 13px;
+}
+
+/* Ruled paper background on main area */
+.main-bg {
+  background-image:
+    linear-gradient(var(--rule-line) 1px, transparent 1px);
+  background-size: 100% 28px;
+  background-attachment: fixed;
+  min-height: calc(100vh - 110px);
+}
+
+/* ── HEADER — Blackboard style ── */
+.header {
+  background: var(--board);
+  height: 72px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  position: relative;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.25);
+}
+/* chalk dust top edge */
+.header::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 3px;
+  background: repeating-linear-gradient(
+    90deg,
+    rgba(255,255,255,0.15) 0px, rgba(255,255,255,0.15) 30px,
+    transparent 30px, transparent 40px
+  );
+}
+/* chalk ledge bottom */
+.header::after {
+  content: '';
+  position: absolute;
+  bottom: 0; left: 0; right: 0; height: 5px;
+  background: #8B7355;
+}
+.header-left { display: flex; align-items: center; gap: 14px; }
+.chalkboard-title {
+  font-family: 'Caveat', cursive;
+  font-size: 26px; font-weight: 700;
+  color: rgba(255,255,255,0.92);
+  letter-spacing: 1px;
+  text-shadow: 1px 1px 0 rgba(255,255,255,0.1), -1px -1px 0 rgba(0,0,0,0.2);
+  /* chalk texture via layered shadows */
+  filter: drop-shadow(0 0 1px rgba(255,255,255,0.3));
+}
+.chalk-sub {
+  font-family: 'Caveat', cursive;
+  font-size: 13px;
+  color: rgba(255,255,255,0.55);
+  margin-top: 1px;
+}
+.chalk-eraser {
+  width: 48px; height: 28px;
+  background: linear-gradient(135deg, #C8A882, #A0826D);
+  border-radius: 4px;
+  box-shadow: 1px 2px 4px rgba(0,0,0,0.3);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 18px;
+}
+.header-right { display: flex; align-items: center; gap: 16px; }
+.chalk-clock {
+  font-family: 'Caveat', cursive;
+  font-size: 16px;
+  color: rgba(255,255,255,0.7);
+}
+.role-badge {
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+  background: rgba(255,255,255,0.12);
+  color: rgba(255,255,255,0.8);
+  border: 1px solid rgba(255,255,255,0.2);
+  display: none;
+}
+
+/* ── TAB BAR — Folder tabs ── */
+.tab-bar {
+  display: flex;
+  background: var(--chalk2);
+  border-bottom: 3px solid var(--board);
+  padding: 0 20px;
+  gap: 3px;
+  align-items: flex-end;
+}
+.tab-btn {
+  padding: 9px 20px 10px;
+  border: 1.5px solid var(--border);
+  border-bottom: none;
+  background: var(--paper2);
+  color: var(--ink-mid);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 12px; font-weight: 500;
+  cursor: pointer;
+  border-radius: 8px 8px 0 0;
+  margin-bottom: 0;
+  transition: all .2s;
+  white-space: nowrap;
+  position: relative;
+  top: 0;
+}
+.tab-btn:hover { background: var(--sky); color: var(--blue); top: -1px; }
+.tab-btn.active {
+  background: var(--paper);
+  color: var(--blue-dark);
+  border-color: var(--board);
+  border-bottom-color: var(--paper);
+  font-weight: 700;
+  top: -2px;
+  z-index: 2;
+}
+.tab-btn:disabled { opacity: 0.35; cursor: not-allowed; top: 0; }
+
+/* color dots on tabs */
+.tab-btn:nth-child(1)::before { content:''; display:inline-block; width:8px;height:8px;border-radius:50%;background:var(--blue);margin-right:6px;vertical-align:middle; }
+.tab-btn:nth-child(2)::before { content:''; display:inline-block; width:8px;height:8px;border-radius:50%;background:var(--yellow);margin-right:6px;vertical-align:middle; }
+.tab-btn:nth-child(3)::before { content:''; display:inline-block; width:8px;height:8px;border-radius:50%;background:var(--green);margin-right:6px;vertical-align:middle; }
+.tab-btn:nth-child(4)::before { content:''; display:inline-block; width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:6px;vertical-align:middle; }
+.tab-btn:nth-child(5)::before { content:''; display:inline-block; width:8px;height:8px;border-radius:50%;background:var(--purple);margin-right:6px;vertical-align:middle; }
+
+/* ── LAYOUT ── */
+.tab-content { display: none; padding: 20px; gap: 16px; }
+.tab-content.active { display: flex; }
+.col-left  { width: 288px; flex-shrink: 0; }
+.col-right { flex: 1; min-width: 0; }
+
+/* ── CARD — Notebook page style ── */
+.card {
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 14px;
+  overflow: hidden;
+  box-shadow: 2px 3px 10px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  position: relative;
+}
+/* Red margin line on left like a notebook */
+.card::before {
+  content: '';
+  position: absolute;
+  left: 32px; top: 0; bottom: 0;
+  width: 1px;
+  background: rgba(220,80,80,0.2);
+  pointer-events: none;
+}
+.card-header {
+  display: flex; align-items: center; gap: 8px;
+  padding: 12px 16px 10px 20px;
+  border-bottom: 1.5px solid var(--rule-line);
+  background: linear-gradient(180deg, var(--blue-light) 0%, var(--paper) 100%);
+}
+.card-icon { font-size: 18px; }
+.card-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 13px; font-weight: 600;
+  color: var(--blue-dark);
+}
+.card-body { padding: 14px 16px 14px 20px; }
+
+/* ── FORM ── */
+.field { margin-bottom: 12px; }
+label.field-label {
+  display: block;
+  font-size: 11px; font-weight: 700;
+  color: var(--ink-mid);
+  margin-bottom: 5px;
+  letter-spacing: 0.5px;
+}
+input[type=text], input[type=password], input[type=number], select {
+  width: 100%;
+  padding: 8px 12px;
+  background: var(--paper2);
+  border: 1.5px solid var(--border);
+  border-radius: 6px;
+  color: var(--ink);
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 13px;
+  outline: none;
+  transition: border-color .2s, box-shadow .2s, background .2s;
+}
+input:focus, select:focus {
+  border-color: var(--blue);
+  background: #fff;
+  box-shadow: 0 0 0 3px rgba(58,143,209,0.12);
+}
+select option { background: white; }
+
+/* ── BUTTONS ── */
+.btn {
+  display: block; width: 100%;
+  padding: 9px 16px;
+  border: none;
+  border-radius: 6px;
+  font-family: 'Noto Sans SC', sans-serif;
+  font-size: 13px; font-weight: 700;
+  cursor: pointer;
+  text-align: center;
+  transition: all .2s;
+  letter-spacing: 0.5px;
+}
+.btn:active { transform: scale(.98); }
+.btn-primary { background: var(--blue); color: #fff; box-shadow: 0 2px 8px rgba(58,143,209,0.3); }
+.btn-primary:hover { background: var(--blue-dark); box-shadow: 0 4px 12px rgba(58,143,209,0.4); }
+.btn-success { background: var(--green); color: #fff; box-shadow: 0 2px 8px rgba(76,175,125,0.3); }
+.btn-success:hover { background: #3d9168; }
+.btn-danger  { background: var(--red); color: #fff; box-shadow: 0 2px 8px rgba(224,82,82,0.25); }
+.btn-danger:hover  { background: #c84444; }
+.btn-sm { width: auto; padding: 5px 14px; font-size: 11px; display: inline-block; }
+
+/* ── TABLE — Ledger style ── */
+.table-wrap {
+  overflow-y: auto; max-height: 340px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--paper);
+}
+.table-wrap::-webkit-scrollbar { width: 5px; }
+.table-wrap::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+.data-table { width: 100%; border-collapse: collapse; font-size: 12px; }
+.data-table th {
+  background: var(--blue-light);
+  color: var(--blue-dark);
+  padding: 9px 12px;
+  text-align: center;
+  font-size: 11px; font-weight: 700;
+  border-bottom: 2px solid var(--blue);
+  white-space: nowrap;
+  position: sticky; top: 0;
+}
+.data-table td {
+  padding: 8px 12px;
+  text-align: center;
+  border-bottom: 1px solid var(--rule-line);
+  color: var(--ink);
+  transition: background .15s;
+}
+.data-table tr:nth-child(even) td { background: var(--sky); }
+.data-table tr:hover td { background: var(--blue-light); }
+
+/* ── GRADE BADGES ── */
+.sbadge {
+  display: inline-block; padding: 2px 10px;
+  border-radius: 20px;
+  font-size: 11px; font-weight: 700;
+}
+.grade-A { background: var(--green-bg);  color: var(--green); }
+.grade-B { background: var(--blue-light);color: var(--blue-dark); }
+.grade-C { background: var(--yellow-bg); color: #B8860B; }
+.grade-D { background: var(--red-bg);    color: var(--red); }
+
+/* ── STICKER STAT CARDS ── */
+.sticker-row { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; }
+.sticker {
+  flex: 1; min-width: 80px;
+  border-radius: 10px;
+  padding: 14px 14px 12px;
+  position: relative;
+  box-shadow: 2px 3px 8px rgba(0,0,0,0.1);
+  overflow: hidden;
+}
+.sticker::after {
+  content: '';
+  position: absolute; top: -8px; right: -8px;
+  width: 40px; height: 40px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.15);
+}
+.sticker.blue   { background: linear-gradient(135deg, #4A9FDE, #2573B0); color: white; }
+.sticker.green  { background: linear-gradient(135deg, #5DC88A, #38896A); color: white; }
+.sticker.yellow { background: linear-gradient(135deg, #FFC107, #E67E22); color: white; }
+.sticker-lbl { font-size: 10px; font-weight: 700; opacity: 0.85; margin-bottom: 6px; letter-spacing: 0.5px; }
+.sticker-val { font-size: 28px; font-weight: 700; line-height: 1; }
+.sticker-unit{ font-size: 12px; margin-left: 2px; opacity: 0.8; }
+
+/* ── RANK LIST ── */
+.rank-item {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  margin-bottom: 7px;
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  transition: all .2s;
+  position: relative; overflow: hidden;
+}
+.rank-item:hover {
+  border-color: var(--blue);
+  box-shadow: 0 2px 10px rgba(58,143,209,0.15);
+  transform: translateX(3px);
+}
+.rank-item.top1 { background: linear-gradient(90deg, #FFF8DC, var(--paper)); border-color: #F9A825; }
+.rank-item.top2 { background: linear-gradient(90deg, #F5F5F5, var(--paper)); border-color: #9E9E9E; }
+.rank-item.top3 { background: linear-gradient(90deg, #FFF3E0, var(--paper)); border-color: #CD7F32; }
+.rank-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; font-weight: 700;
+  flex-shrink: 0;
+}
+.rank-num.n1 { background: #FFD700; color: #7B5E00; }
+.rank-num.n2 { background: #C0C0C0; color: #4A4A4A; }
+.rank-num.n3 { background: #CD7F32; color: #5C3010; }
+.rank-num.nx { background: var(--sky2); color: var(--ink-mid); font-size: 11px; }
+.rank-name { flex: 1; font-size: 13px; font-weight: 500; color: var(--ink); }
+.rank-bar-wrap { width: 70px; height: 6px; background: var(--border); border-radius: 3px; }
+.rank-bar-fill { height: 6px; border-radius: 3px; background: var(--blue); transition: width .5s ease; }
+.rank-score { font-size: 15px; font-weight: 700; color: var(--blue-dark); min-width: 40px; text-align: right; }
+
+/* ── SCORE PREVIEW ── */
+.score-preview-box {
+  background: var(--paper2);
+  border: 1.5px dashed var(--border);
+  border-radius: 8px;
+  padding: 14px;
+  text-align: center;
+  margin-bottom: 12px;
+}
+.score-big {
+  font-family: 'Caveat', cursive;
+  font-size: 48px; font-weight: 700;
+  color: var(--blue-dark); line-height: 1;
+  margin-bottom: 4px;
+}
+.grade-label-big { font-size: 12px; font-weight: 700; }
+
+/* ── INFO BAR ── */
+.info-bar {
+  border-radius: 6px; padding: 9px 12px;
+  font-size: 11px; margin-bottom: 10px;
+  border-left: 3px solid;
+}
+.info-bar.warn { background: var(--yellow-bg); border-color: var(--yellow); color: #8B6914; }
+.info-bar.info { background: var(--blue-light); border-color: var(--blue); color: var(--blue-dark); }
+
+/* ── GRADE REFERENCE TABLE ── */
+.grade-ref-row {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 6px 0; border-bottom: 1px dashed var(--border);
+}
+.grade-ref-row:last-child { border-bottom: none; }
+.grade-ref-lbl { font-size: 12px; color: var(--ink-mid); }
+
+/* ── LOGIN CARD ── */
+.login-wrap {
+  display: flex; align-items: center; justify-content: center;
+  min-height: calc(100vh - 120px); flex: 1;
+}
+.login-card {
+  background: var(--paper);
+  border: 1.5px solid var(--border);
+  border-radius: 12px;
+  padding: 44px 40px;
+  box-shadow: 4px 6px 24px rgba(0,0,0,0.1);
+  width: 380px;
+  text-align: center;
+  position: relative;
+}
+/* Notebook ring holes */
+.login-card::before {
+  content: '○\A○\A○';
+  white-space: pre;
+  position: absolute;
+  left: 14px; top: 40px;
+  font-size: 14px; line-height: 2.5;
+  color: var(--border);
+}
+.login-title {
+  font-family: 'Noto Serif SC', serif;
+  font-size: 20px; font-weight: 600;
+  color: var(--blue-dark); margin-bottom: 4px;
+}
+.login-sub { font-size: 11px; color: var(--ink-light); margin-bottom: 24px; }
+.login-divider { border: none; border-top: 1.5px dashed var(--border); margin: 0 0 22px; }
+.login-icon { font-size: 40px; margin-bottom: 14px; }
+.role-hint { font-size: 11px; color: var(--ink-light); margin-top: 16px; line-height: 2; }
+
+/* ── ALERT ── */
+.alert {
+  position: fixed; top: 16px; right: 16px;
+  padding: 12px 18px;
+  border-radius: 8px;
+  font-size: 13px; font-weight: 600;
+  box-shadow: 0 4px 20px rgba(0,0,0,0.12);
+  z-index: 9999; max-width: 300px; line-height: 1.5;
+  display: none;
+  animation: pop .3s cubic-bezier(.34,1.56,.64,1);
+  border-left: 3px solid;
+}
+@keyframes pop { from { transform: scale(.8) translateY(-10px); opacity:0; } to { transform: none; opacity:1; } }
+.alert.success { background: var(--green-bg);  border-color: var(--green); color: #2E7D52; }
+.alert.error   { background: var(--red-bg);    border-color: var(--red);   color: var(--red); }
+.alert.warning { background: var(--yellow-bg); border-color: var(--yellow);color: #8B6914; }
+.alert.info    { background: var(--blue-light);border-color: var(--blue);  color: var(--blue-dark); }
+
+/* Cute decorative pencil divider */
+.pencil-divider {
+  text-align: center; font-size: 16px;
+  color: var(--ink-light); margin: 4px 0 10px;
+  letter-spacing: 4px;
+}
+</style>
+</head>
+<body>
+<div class="alert" id="alertBox"></div>
+
+<!-- HEADER — Blackboard -->
+<div class="header">
+  <div class="header-left">
+    <div class="chalk-eraser">📚</div>
+    <div>
+      <div class="chalkboard-title">班级成绩管理系统</div>
+      <div class="chalk-sub">Class Grade Management System</div>
+    </div>
+  </div>
+  <div class="header-right">
+    <span class="role-badge" id="roleBadge"></span>
+    <div class="chalk-clock" id="clockLbl"></div>
+  </div>
+</div>
+
+<!-- TAB BAR — Folder tabs -->
+<div class="tab-bar">
+  <button class="tab-btn active" onclick="showTab('query')"  id="tabQuery">成绩查询</button>
+  <button class="tab-btn"       onclick="showTab('rank')"   id="tabRank">排行榜</button>
+  <button class="tab-btn"       onclick="showTab('entry')"  id="tabEntry"  disabled>录入成绩</button>
+  <button class="tab-btn"       onclick="showTab('delete')" id="tabDelete" disabled>删除记录</button>
+  <button class="tab-btn"       onclick="showTab('admin')"  id="tabAdmin">登录</button>
+</div>
+
+<div class="main-bg">
+
+<!-- ════ TAB 1 — 成绩查询 ════ -->
+<div class="tab-content active" id="tab-query">
+  <div class="col-left">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">🔍</span>
+        <span class="card-title">查询学生成绩</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="field-label">姓名关键字</label>
+          <input type="text" id="searchName" placeholder="输入学生姓名…" onkeydown="if(event.key==='Enter')doSearch()">
+        </div>
+        <button class="btn btn-primary" onclick="doSearch()">🔍 开始查询</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">📋</span>
+        <span class="card-title">评分等级标准</span>
+      </div>
+      <div class="card-body" style="padding-top:10px">
+        <div class="grade-ref-row"><span class="grade-ref-lbl">90 – 100 分</span><span class="sbadge grade-A">A 优秀 🌟</span></div>
+        <div class="grade-ref-row"><span class="grade-ref-lbl">75 – 89 分</span><span class="sbadge grade-B">B 良好 👍</span></div>
+        <div class="grade-ref-row"><span class="grade-ref-lbl">60 – 74 分</span><span class="sbadge grade-C">C 及格 ✔</span></div>
+        <div class="grade-ref-row"><span class="grade-ref-lbl">00 – 59 分</span><span class="sbadge grade-D">D 不及格 ❌</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="col-right">
+    <div class="card" style="height:calc(100vh - 158px);display:flex;flex-direction:column">
+      <div class="card-header">
+        <span class="card-icon">📊</span>
+        <span class="card-title">查询结果</span>
+      </div>
+      <div style="flex:1;overflow:hidden;padding:12px 16px">
+        <div class="table-wrap" style="max-height:100%">
+          <table class="data-table">
+            <thead><tr><th>姓名</th><th>成绩</th><th>等级</th><th>状态</th></tr></thead>
+            <tbody id="searchTbody">
+              <tr><td colspan="4" style="color:var(--ink-light);padding:28px;font-style:italic">请输入关键字查询成绩 ✏️</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TAB 2 — 排行榜 ════ -->
+<div class="tab-content" id="tab-rank">
+  <div class="col-left">
+    <div class="sticker-row" style="flex-direction:column">
+      <div class="sticker blue">
+        <div class="sticker-lbl">👤 全班人数</div>
+        <div><span class="sticker-val" id="stat-total">0</span><span class="sticker-unit">人</span></div>
+      </div>
+      <div class="sticker green">
+        <div class="sticker-lbl">📊 班级平均分</div>
+        <div><span class="sticker-val" id="stat-avg">0</span><span class="sticker-unit">分</span></div>
+      </div>
+      <div class="sticker yellow">
+        <div class="sticker-lbl">🏆 最高分</div>
+        <div><span class="sticker-val" id="stat-top">0</span><span class="sticker-unit">分</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="col-right">
+    <div class="card" style="height:calc(100vh - 158px);display:flex;flex-direction:column">
+      <div class="card-header">
+        <span class="card-icon">🏆</span>
+        <span class="card-title">成绩排行榜</span>
+      </div>
+      <div style="flex:1;overflow:auto;padding:14px 16px" id="rankList">
+        <div style="text-align:center;color:var(--ink-light);padding:28px;font-style:italic">暂无数据 📭</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TAB 3 — 录入成绩 ════ -->
+<div class="tab-content" id="tab-entry">
+  <div class="col-left">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">✏️</span>
+        <span class="card-title">录入 / 修改成绩</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="field-label">学生姓名</label>
+          <input type="text" id="entryName" placeholder="请输入学生姓名" oninput="previewScore()">
+        </div>
+        <div class="field">
+          <label class="field-label">成绩分数（0 – 100）</label>
+          <input type="number" id="entryScore" placeholder="输入分数" min="0" max="100" oninput="previewScore()">
+        </div>
+        <div class="pencil-divider">✏ · · · ✏</div>
+        <div class="score-preview-box">
+          <div class="score-big" id="scorePreview">—</div>
+          <div class="grade-label-big" id="gradePreview" style="color:var(--ink-light)">请输入成绩预览</div>
+        </div>
+        <button class="btn btn-success" onclick="doEntry()">✅ 确认录入</button>
+      </div>
+    </div>
+    <div class="info-bar warn">⚠️ 若姓名已存在，将覆盖原有成绩记录。</div>
+  </div>
+  <div class="col-right">
+    <div class="card" style="height:calc(100vh - 158px);display:flex;flex-direction:column">
+      <div class="card-header">
+        <span class="card-icon">📋</span>
+        <span class="card-title">全部学生记录</span>
+      </div>
+      <div style="flex:1;overflow:hidden;padding:12px 16px">
+        <div class="table-wrap" style="max-height:100%">
+          <table class="data-table">
+            <thead><tr><th>姓名</th><th>成绩</th><th>等级</th></tr></thead>
+            <tbody id="allTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TAB 4 — 删除记录 ════ -->
+<div class="tab-content" id="tab-delete">
+  <div class="col-left">
+    <div class="card">
+      <div class="card-header">
+        <span class="card-icon">🗑️</span>
+        <span class="card-title">删除成绩记录</span>
+      </div>
+      <div class="card-body">
+        <div class="field">
+          <label class="field-label">学生完整姓名</label>
+          <input type="text" id="deleteName" placeholder="请输入完整姓名" style="border-color:rgba(224,82,82,0.35)">
+        </div>
+        <div class="info-bar warn">⚠️ 删除后无法恢复，请谨慎操作！</div>
+        <button class="btn btn-danger" onclick="doDelete()">🗑️ 确认删除</button>
+      </div>
+    </div>
+  </div>
+  <div class="col-right">
+    <div class="card" style="height:calc(100vh - 158px);display:flex;flex-direction:column">
+      <div class="card-header">
+        <span class="card-icon">📋</span>
+        <span class="card-title">全部学生记录</span>
+      </div>
+      <div style="flex:1;overflow:hidden;padding:12px 16px">
+        <div class="table-wrap" style="max-height:100%">
+          <table class="data-table">
+            <thead><tr><th>姓名</th><th>成绩</th><th>等级</th></tr></thead>
+            <tbody id="deleteTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ TAB 5 — 登录 ════ -->
+<div class="tab-content" id="tab-admin">
+  <div class="login-wrap" id="adminLoginWrap">
+    <div class="login-card">
+      <div class="login-icon">🏫</div>
+      <div class="login-title">欢迎回来！</div>
+      <div class="login-sub">请登录以使用系统功能</div>
+      <hr class="login-divider">
+      <div class="field" style="text-align:left">
+        <label class="field-label">用户名</label>
+        <input type="text" id="loginUser" placeholder="teacher 或 student" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <div class="field" style="text-align:left">
+        <label class="field-label">密码</label>
+        <input type="password" id="loginPw" placeholder="••••••" onkeydown="if(event.key==='Enter')doLogin()">
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">🔓 登录系统</button>
+      <div class="role-hint">
+        👩‍🏫 教师账户：teacher / 123（可录入、删除）<br>
+        🧑‍🎓 学生账户：student / 123（仅查询）
+      </div>
+    </div>
+  </div>
+  <div id="adminLoggedInfo" style="display:none;flex:1;align-items:center;justify-content:center">
+    <div style="text-align:center">
+      <div style="font-size:52px;margin-bottom:16px">🎉</div>
+      <div style="font-family:'Noto Serif SC',serif;font-size:18px;font-weight:600;color:var(--blue-dark);margin-bottom:6px" id="loggedMsg"></div>
+      <div style="font-size:12px;color:var(--ink-light);margin-bottom:24px">请使用上方标签页进行操作</div>
+      <button class="btn btn-danger btn-sm" onclick="doLogout()">🚪 退出登录</button>
+    </div>
+  </div>
+</div>
+
+</div><!-- end main-bg -->
+
+<script>
+let students = [
+  { name:'张小明', score:92 },
+  { name:'李小花', score:88 },
+  { name:'王大力', score:75 },
+  { name:'陈美琴', score:63 },
+  { name:'刘志远', score:55 },
+  { name:'黄雪梅', score:97 },
+  { name:'赵建国', score:81 },
+  { name:'林晓燕', score:70 },
+  { name:'周伟明', score:44 },
+  { name:'吴佳琪', score:90 },
+];
+let currentRole = null;
+
+function getGrade(s) {
+  if (s >= 90) return { label:'A 优秀 🌟', cls:'grade-A', color:'var(--green)' };
+  if (s >= 75) return { label:'B 良好 👍', cls:'grade-B', color:'var(--blue)' };
+  if (s >= 60) return { label:'C 及格 ✔',  cls:'grade-C', color:'var(--yellow)' };
+  return              { label:'D 不及格 ❌',cls:'grade-D', color:'var(--red)' };
+}
+
+function tickClock() {
+  const n = new Date(new Date().toLocaleString('en-US',{timeZone:'Asia/Kuala_Lumpur'}));
+  const days = ['周日','周一','周二','周三','周四','周五','周六'];
+  document.getElementById('clockLbl').textContent =
+    days[n.getDay()] + ' ' + n.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit'});
+}
+setInterval(tickClock,1000); tickClock();
+
+let alertTimer;
+function showAlert(msg, type='info') {
+  const el = document.getElementById('alertBox');
+  el.className = 'alert ' + type;
+  el.innerHTML = msg.replace(/\n/g,'<br>');
+  el.style.display = 'block';
+  clearTimeout(alertTimer);
+  alertTimer = setTimeout(()=>{ el.style.display='none'; }, 4000);
+}
+
+function showTab(name) {
+  ['query','rank','entry','delete','admin'].forEach((n,i)=>{
+    document.querySelectorAll('.tab-btn')[i].classList.toggle('active', n===name);
+  });
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='rank') refreshRank();
+  if (name==='entry'||name==='delete') renderAllTables();
+}
+
+const users = {
+  teacher:{ pwd:'123', label:'👩‍🏫 教师登录成功！' },
+  student:{ pwd:'123', label:'🧑‍🎓 学生登录成功！' }
+};
+
+function doLogin() {
+  const u = document.getElementById('loginUser').value.trim();
+  const p = document.getElementById('loginPw').value.trim();
+  if (users[u] && users[u].pwd===p) {
+    currentRole = u;
+    document.getElementById('adminLoginWrap').style.display='none';
+    document.getElementById('adminLoggedInfo').style.display='flex';
+    document.getElementById('loggedMsg').textContent = users[u].label;
+    const badge = document.getElementById('roleBadge');
+    badge.textContent = u==='teacher'?'👩‍🏫 教师':'🧑‍🎓 学生';
+    badge.style.display='block';
+    const isT = u==='teacher';
+    document.getElementById('tabEntry').disabled  = !isT;
+    document.getElementById('tabDelete').disabled = !isT;
+    showAlert(users[u].label, 'success');
+  } else {
+    showAlert('用户名或密码不正确，请重试！', 'error');
+    document.getElementById('loginPw').value='';
+  }
+}
+
+function doLogout() {
+  currentRole = null;
+  document.getElementById('adminLoginWrap').style.display='flex';
+  document.getElementById('adminLoggedInfo').style.display='none';
+  document.getElementById('roleBadge').style.display='none';
+  document.getElementById('tabEntry').disabled=true;
+  document.getElementById('tabDelete').disabled=true;
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPw').value='';
+  showTab('query');
+  showAlert('已安全退出登录 👋', 'info');
+}
+
+function doSearch() {
+  const kw = document.getElementById('searchName').value.trim();
+  const res = students.filter(s=>s.name.includes(kw));
+  const tbody = document.getElementById('searchTbody');
+  if (!res.length) {
+    tbody.innerHTML=`<tr><td colspan="4" style="color:var(--ink-light);padding:28px;font-style:italic">未找到"${kw}"相关记录 🔍</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = res.map(s=>{
+    const g = getGrade(s.score);
+    const ok = s.score>=60;
+    return `<tr>
+      <td style="font-weight:600">${s.name}</td>
+      <td style="font-size:16px;font-weight:700;color:var(--blue-dark)">${s.score}</td>
+      <td><span class="sbadge ${g.cls}">${g.label}</span></td>
+      <td><span class="sbadge ${ok?'grade-A':'grade-D'}">${ok?'✅ 及格':'❌ 不及格'}</span></td>
+    </tr>`;
+  }).join('');
+  showAlert(`找到 ${res.length} 条记录 ✨`, 'success');
+}
+
+function refreshRank() {
+  const sorted = [...students].sort((a,b)=>b.score-a.score);
+  const avg = sorted.length?(sorted.reduce((s,r)=>s+r.score,0)/sorted.length).toFixed(1):0;
+  document.getElementById('stat-total').textContent = sorted.length;
+  document.getElementById('stat-avg').textContent   = avg;
+  document.getElementById('stat-top').textContent   = sorted.length?sorted[0].score:0;
+  const top = sorted.length?sorted[0].score:1;
+  const rankList = document.getElementById('rankList');
+  if (!sorted.length) {
+    rankList.innerHTML='<div style="text-align:center;color:var(--ink-light);padding:28px;font-style:italic">暂无数据 📭</div>';
+    return;
+  }
+  const topCls = ['top1','top2','top3'];
+  const numCls = ['n1','n2','n3'];
+  const nums   = ['1','2','3'];
+  rankList.innerHTML = sorted.map((s,i)=>{
+    const g = getGrade(s.score);
+    const pct = (s.score/top*100).toFixed(0);
+    const tc = topCls[i]||'';
+    const nc = numCls[i]||'nx';
+    const barColors = ['#F9A825','#9E9E9E','#CD7F32'];
+    const bc = barColors[i]||'var(--blue)';
+    return `<div class="rank-item ${tc}">
+      <div class="rank-num ${nc}">${nums[i]||i+1}</div>
+      <div class="rank-name">${s.name}</div>
+      <div class="rank-bar-wrap"><div class="rank-bar-fill" style="width:${pct}%;background:${bc}"></div></div>
+      <div class="rank-score">${s.score}</div>
+      <span class="sbadge ${g.cls}">${g.label.split(' ')[0]}</span>
+    </div>`;
+  }).join('');
+}
+
+function renderTable(id) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  if (!students.length) {
+    el.innerHTML='<tr><td colspan="3" style="color:var(--ink-light);padding:28px;font-style:italic">暂无数据 📭</td></tr>';
+    return;
+  }
+  el.innerHTML = students.map(s=>{
+    const g = getGrade(s.score);
+    return `<tr>
+      <td style="font-weight:500">${s.name}</td>
+      <td style="font-weight:700;color:var(--blue-dark)">${s.score}</td>
+      <td><span class="sbadge ${g.cls}">${g.label}</span></td>
+    </tr>`;
+  }).join('');
+}
+function renderAllTables() { renderTable('allTbody'); renderTable('deleteTbody'); }
+
+function previewScore() {
+  const score = parseFloat(document.getElementById('entryScore').value);
+  const prev  = document.getElementById('scorePreview');
+  const grade = document.getElementById('gradePreview');
+  if (isNaN(score)||score<0||score>100) {
+    prev.textContent='—'; prev.style.color='var(--ink-light)';
+    grade.textContent='请输入成绩预览'; grade.style.color='var(--ink-light)'; return;
+  }
+  const g = getGrade(score);
+  prev.textContent = score;
+  prev.style.color = g.color;
+  grade.innerHTML = `<span class="sbadge ${g.cls}">${g.label}</span>`;
+}
+
+function doEntry() {
+  const name  = document.getElementById('entryName').value.trim();
+  const score = parseFloat(document.getElementById('entryScore').value);
+  if (!name)  { showAlert('请输入学生姓名！', 'error'); return; }
+  if (isNaN(score)||score<0||score>100) { showAlert('成绩必须在 0–100 之间！', 'error'); return; }
+  const exist = students.find(s=>s.name===name);
+  if (exist) { exist.score=score; showAlert(`✅ 已更新「${name}」的成绩为 ${score} 分`, 'warning'); }
+  else       { students.push({name,score}); showAlert(`🎉 成功录入「${name}」（${score} 分）`, 'success'); }
+  document.getElementById('entryName').value='';
+  document.getElementById('entryScore').value='';
+  document.getElementById('scorePreview').textContent='—';
+  document.getElementById('scorePreview').style.color='var(--ink-light)';
+  document.getElementById('gradePreview').textContent='请输入成绩预览';
+  renderAllTables();
+}
+
+function doDelete() {
+  const name = document.getElementById('deleteName').value.trim();
+  if (!name) { showAlert('请输入学生姓名！', 'error'); return; }
+  const idx = students.findIndex(s=>s.name===name);
+  if (idx===-1) { showAlert(`找不到学生「${name}」！`, 'error'); return; }
+  if (!confirm(`确认删除「${name}」的成绩记录？\n此操作无法撤销！`)) return;
+  students.splice(idx,1);
+  document.getElementById('deleteName').value='';
+  showAlert(`🗑️ 已删除「${name}」的记录`, 'success');
+  renderAllTables();
+}
+
+renderAllTables();
+doSearch();
+</script>
+</body>
+</html>
